@@ -176,7 +176,7 @@
         <div class="btnrow">
           <button class="primary" id="dlPng" disabled>Descargar PNG</button>
           <button id="dlSvg" disabled>Descargar SVG</button>
-          <button id="copyBtn" disabled>Copiar imagen</button>
+          <button id="copyBtn" disabled>Copiar / Compartir</button>
         </div>
       </div>
     </div>
@@ -2670,20 +2670,34 @@ var qrcode = function() {
     triggerDownload(new Blob([svg], {type:'image/svg+xml'}), safeFilename(current.text) + '.svg');
   });
 
-  copyBtn.addEventListener('click', function(){
-    if(!current || !navigator.clipboard || !window.ClipboardItem){
-      setMsg('Tu navegador no permite copiar imágenes. Usa Descargar PNG.', 'err');
-      return;
+  function shareBlob(blob){
+    var file = new File([blob], 'qr-code.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file]}).then(function(){
+        setMsg('Imagen compartida.', 'ok');
+      }).catch(function(e){
+        if(e.name !== 'AbortError') setMsg('No se pudo compartir.', 'err');
+      });
+      return true;
     }
+    return false;
+  }
+
+  copyBtn.addEventListener('click', function(){
+    if(!current) return;
     var px = parseInt(sizeEl.value, 10) || 1024;
     var tmp = document.createElement('canvas');
     drawToCanvas(current.qr, tmp, px, current.margin, current.fg, current.bg);
     tmp.toBlob(function(blob){
-      navigator.clipboard.write([new ClipboardItem({'image/png': blob})]).then(function(){
-        setMsg('Imagen copiada al portapapeles.', 'ok');
-      }).catch(function(){
-        setMsg('No se pudo copiar. Usa Descargar PNG.', 'err');
-      });
+      if(navigator.clipboard && window.ClipboardItem){
+        navigator.clipboard.write([new ClipboardItem({'image/png': blob})]).then(function(){
+          setMsg('Imagen copiada al portapapeles.', 'ok');
+        }).catch(function(){
+          if(!shareBlob(blob)) setMsg('No se pudo copiar. Usa Descargar PNG.', 'err');
+        });
+      } else if(!shareBlob(blob)){
+        setMsg('Tu navegador no permite copiar imágenes. Usa Descargar PNG.', 'err');
+      }
     }, 'image/png');
   });
 
