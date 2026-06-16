@@ -1,0 +1,8 @@
+# Configuración local de herramientas (no forma parte del proyecto)
+.claude/
+.qodo/
+
+# Sistema
+Thumbs.db
+.DS_Store
+desktop.ini
